@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart AC Noise Detection</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      text-align: center;
+      padding: 40px;
+    }
+    .card {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      max-width: 420px;
+      margin: auto;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .status {
+      font-size: 20px;
+      margin: 20px 0;
+    }
+    .alert {
+      color: red;
+      font-weight: bold;
+    }
+    .normal {
+      color: green;
+    }
+    button {
+      padding: 12px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>Smart Maintenance System</h2>
+    <p>AC Noise Detection (Real-Time)</p>
+
+    <button onclick="startMonitoring()">Start Monitoring</button>
+
+    <div class="status" id="status">Status: Idle</div>
+    <div class="status" id="db">Sound Level: -</div>
+  </div>
+
+<script>
+let audioContext;
+let analyser;
+let microphone;
+
+const NOISE_THRESHOLD = 70; // dB (ปรับได้)
+
+async function startMonitoring() {
+  audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+  microphone = audioContext.createMediaStreamSource(stream);
+  analyser = audioContext.createAnalyser();
+  analyser.fftSize = 256;
+
+  microphone.connect(analyser);
+
+  detectNoise();
+}
+
+function detectNoise() {
+  const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+  function check() {
+    analyser.getByteFrequencyData(dataArray);
+
+    let sum = 0;
+    for (let i = 0; i < dataArray.length; i++) {
+      sum += dataArray[i];
+    }
+
+    let average = sum / dataArray.length;
+    let decibel = Math.round(average);
+
+    document.getElementById("db").innerText = `Sound Level: ${decibel} dB`;
+
+    if (decibel > NOISE_THRESHOLD) {
+      document.getElementById("status").innerHTML =
+        "⚠️ AC Noise Issue Detected";
+      document.getElementById("status").className =
+        "status alert";
+    } else {
+      document.getElementById("status").innerHTML =
+        "✅ AC Operating Normally";
+      document.getElementById("status").className =
+        "status normal";
+    }
+
+    requestAnimationFrame(check);
+  }
+
+  check();
+}
+</script>
+
+</body>
+</html>
+
